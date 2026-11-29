@@ -556,6 +556,7 @@ de un bit.
 \subsection{Modulación y demodulación en banda banda pasante}
 
 \subsubsection{Caracterización de las modulaciones}
+\label{sec:caracterizacion-modulaciones}
 
 Se implementaron esquemas de modulación M-FSK, para
 $M \in \{2,4,8,16\}$, y M-QAM cuadrada, para
@@ -922,5 +923,563 @@ La visualización mediante colores facilita el análisis
 de estos desplazamientos, ya que permite reconocer
 el símbolo de origen independientemente de la región
 en la que finalmente se encuentra la muestra recibida.
+
+
+\subsection{Análisis de desempeño general del sistema}
+\label{sec:desempeno}
+
+En esta sección se evalúa el desempeño del sistema
+completo transmisor--canal--receptor frente a
+variaciones de la relación señal-ruido. Para ello se
+estimaron las probabilidades de error de símbolo y de
+bit para cada modulación y valor de $M$, variando la
+relación $E_b/N_0$ entre \qty{0}{\dB} y \qty{10}{\dB}
+en pasos de \qty{1}{\dB}. Se mantuvo constante la
+energía media por bit, $E_b=1$, y se modificó la
+densidad espectral de ruido según
+\begin{equation}
+	N_0 = \frac{E_b}{10^{(E_b/N_0)_{\mathrm{dB}}/10}}.
+\end{equation}
+
+\subsubsection{Probabilidad de error de símbolo sin codificación de canal}
+\label{sec:pe-sin-codificacion}
+
+En este ítem se deshabilitaron los módulos de
+codificación y decodificación de canal. En cada
+iteración se transmitió el texto completo, cuya
+codificación de Huffman resulta en \num{25174699} bits.
+La cantidad de símbolos transmitidos depende del orden
+de la modulación: \num{25174699} símbolos para $M=2$,
+\num{12587350} para $M=4$, \num{8391567} para $M=8$ y
+\num{6293675} para $M=16$.
+
+La probabilidad de error de símbolo se estimó como la
+fracción de símbolos decididos en el receptor que
+difieren del símbolo transmitido:
+\begin{equation}
+	\hat{P}_s = \frac{N_{\mathrm{err}}}{N_{\text{sím}}}.
+\end{equation}
+La cantidad de símbolos transmitidos determina la menor
+probabilidad de error que puede estimarse, del orden de
+$10^{-7}$. Por este motivo, para M-FSK con $M=8$ y
+$M=16$ no se registraron errores en los valores más altos
+de $E_b/N_0$, y dichos puntos no se representan en escala
+logarítmica.
+
+Para M-QAM, las curvas teóricas corresponden a la
+expresión exacta presentada en la
+sección~\ref{sec:caracterizacion-modulaciones}. Para
+M-FSK se evaluó numéricamente la expresión exacta
+\begin{equation}
+	P_s^{\mathrm{FSK}} = 1 - \int_{-\infty}^{\infty}
+	\phi\!\left(y-\sqrt{\tfrac{2E_s}{N_0}}\right)
+	\Phi(y)^{M-1}\,dy,
+\end{equation}
+donde $\phi$ y $\Phi$ son la densidad y la función de
+distribución de la normal estándar. La expresión
+presentada en la
+sección~\ref{sec:caracterizacion-modulaciones}
+corresponde a la cota de la unión de esta probabilidad,
+que la sobreestima para valores bajos de $E_b/N_0$ y
+converge a ella para valores altos. Para $M=2$ ambas
+expresiones coinciden.
+
+En la figura~\ref{fig:pe_sin_codificacion} se presentan
+las curvas de probabilidad de error de símbolo teóricas
+y simuladas en función de $E_b/N_0$, para M-FSK con
+$M\in\{2,4,8,16\}$ y M-QAM con $M\in\{4,16\}$.
+
+\begin{figure}[htpb]
+	\centering
+	\begin{subfigure}[b]{0.49\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{Pe_FSK.png}
+		\caption{M-FSK.}
+		\label{fig:pe_fsk}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[b]{0.49\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{Pe_QAM.png}
+		\caption{M-QAM.}
+		\label{fig:pe_qam}
+	\end{subfigure}
+	\caption{Probabilidad de error de símbolo teórica
+		(líneas) y simulada (marcadores) en función de
+		$E_b/N_0$, sin codificación de canal.}
+	\label{fig:pe_sin_codificacion}
+\end{figure}
+
+Se observa una muy buena concordancia entre las curvas
+simuladas y teóricas en todo el rango analizado, tanto
+para M-FSK como para 4-QAM, lo que valida la
+implementación de la cadena modulador--canal--demodulador.
+
+En M-FSK la probabilidad de error de símbolo disminuye al
+aumentar $M$ para una misma relación $E_b/N_0$, mientras
+que en M-QAM ocurre lo contrario. Este comportamiento
+opuesto se analiza en detalle en la
+sección~\ref{sec:comparacion-modulaciones}.
+
+Para 16-QAM, la probabilidad de error simulada resulta
+sistemáticamente superior a la teórica, en
+aproximadamente un \qty{2}{\percent}. Por ejemplo, para
+$E_b/N_0=\qty{6}{\dB}$ se obtuvo
+$\hat{P}_s=\num{0.1109}$, frente a un valor teórico de
+\num{0.1084}. Esta diferencia se debe a que la expresión
+teórica supone símbolos equiprobables, hipótesis que no
+se cumple para la secuencia transmitida, como se mostró en
+la figura~\ref{fig:histograma_16qam}. En 16-QAM, los
+cuatro símbolos interiores de la constelación tienen
+cuatro vecinos a distancia mínima, mientras que los de
+borde tienen tres y los de esquina dos; por lo tanto,
+los símbolos interiores presentan la mayor probabilidad
+de error. El símbolo más frecuente, \texttt{1111}, es
+precisamente uno de los interiores, de modo que su mayor
+probabilidad de ocurrencia eleva la probabilidad de error
+promedio respecto del caso equiprobable.
+
+\subsubsection{Probabilidad de error de bit sin codificación de canal}
+\label{sec:pb-sin-codificacion}
+
+Con las mismas condiciones de simulación del ítem
+anterior, se estimó la probabilidad de error de bit como
+la fracción de bits recibidos que difieren de los bits
+transmitidos a la salida del codificador de fuente:
+\begin{equation}
+	\hat{P}_b = \frac{N_{\mathrm{err}}}{N_{\mathrm{bits}}},
+\end{equation}
+con $N_{\mathrm{bits}}=\num{25174699}$ para todas las
+modulaciones.
+
+Para M-FSK, dado que todos los símbolos son equidistantes,
+la probabilidad de error de bit se obtiene a partir de la
+probabilidad de error de símbolo mediante la relación
+\begin{equation}
+	P_b^{\mathrm{FSK}} = \frac{M}{2(M-1)}\,P_s^{\mathrm{FSK}}.
+\end{equation}
+
+Para M-QAM con etiquetamiento Gray se utilizaron las
+expresiones exactas. En 4-QAM, cada bit se transmite
+sobre una componente independiente de la constelación,
+de modo que
+\begin{equation}
+	P_b^{\mathrm{4QAM}} =
+	Q\left(\sqrt{\frac{2E_b}{N_0}}\right).
+\end{equation}
+En 16-QAM, considerando todas las regiones de decisión
+de cada componente,
+\begin{equation}
+	P_b^{\mathrm{16QAM}} = \frac{1}{4}
+	\left[ 3Q(x) + 2Q(3x) - Q(5x) \right],
+	\qquad
+	x = \sqrt{\frac{4E_b}{5N_0}}.
+\end{equation}
+El primer término, $\frac{3}{4}Q(x)$, coincide con la
+aproximación habitual para etiquetamiento Gray; los
+términos restantes corresponden a errores hacia símbolos
+no adyacentes y solo son relevantes para valores bajos
+de $E_b/N_0$.
+
+En la figura~\ref{fig:pb_sin_codificacion} se presentan
+las curvas de probabilidad de error de bit teóricas y
+simuladas en función de $E_b/N_0$.
+
+\begin{figure}[htpb]
+	\centering
+	\begin{subfigure}[b]{0.49\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{Pb_FSK.png}
+		\caption{M-FSK.}
+		\label{fig:pb_fsk}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}[b]{0.49\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{Pb_QAM.png}
+		\caption{M-QAM.}
+		\label{fig:pb_qam}
+	\end{subfigure}
+	\caption{Probabilidad de error de bit teórica
+		(líneas) y simulada (marcadores) en función de
+		$E_b/N_0$, sin codificación de canal.}
+	\label{fig:pb_sin_codificacion}
+\end{figure}
+
+Las curvas simuladas coinciden con las teóricas en todo
+el rango analizado para M-FSK y 4-QAM. Las diferencias
+observadas para los valores más altos de $E_b/N_0$ se
+deben a la baja cantidad de errores registrados, que
+aumenta la incertidumbre de la estimación.
+
+En M-FSK la relación entre ambas probabilidades,
+$M/[2(M-1)]$, tiende a $1/2$ al crecer $M$: un error de
+símbolo puede llevar a cualquiera de los otros $M-1$
+símbolos con igual probabilidad, por lo que en promedio
+se equivoca la mitad de los bits del símbolo.
+
+En M-QAM, en cambio, el etiquetamiento Gray hace que los
+símbolos adyacentes difieran en un único bit. Como los
+errores de símbolo más probables son hacia los vecinos
+inmediatos, cada error de símbolo produce, en general,
+un solo bit erróneo, y se cumple
+$P_b \approx P_s/\log_2(M)$. Los resultados simulados
+lo confirman: para $E_b/N_0=\qty{6}{\dB}$, el cociente
+$\hat{P}_b/\hat{P}_s$ resulta \num{0.501} para 4-QAM y
+\num{0.257} para 16-QAM, muy próximos a $1/2$ y $1/4$,
+respectivamente.
+
+Al igual que para la probabilidad de error de símbolo,
+en 16-QAM la probabilidad de error de bit simulada es
+aproximadamente un \qty{2.5}{\percent} superior a la
+teórica en todo el rango, por la no equiprobabilidad de
+los símbolos analizada en la
+sección~\ref{sec:pe-sin-codificacion}.
+
+\subsubsection{Comparación entre modulaciones eficientes en ancho de banda y en energía}
+\label{sec:comparacion-modulaciones}
+
+Las modulaciones M-PAM, M-ASK, M-PSK y M-QAM se denominan
+eficientes en ancho de banda, mientras que M-FSK se
+denomina eficiente en energía. En este trabajo se
+compararon ambos grupos a partir de las modulaciones
+asignadas, M-QAM y M-FSK, analizando cómo varía la
+probabilidad de error al aumentar $M$.
+
+En la figura~\ref{fig:pb_comparacion} se presentan las
+curvas de probabilidad de error de bit teóricas y
+simuladas de ambas modulaciones superpuestas, utilizando
+el mismo color para un mismo valor de $M$.
+
+\begin{figure}[htpb]
+	\centering
+	\includegraphics[width=0.9\textwidth]{Pb_comparacion.png}
+	\caption{Probabilidad de error de bit teórica
+		(líneas) y simulada (marcadores) en función de
+		$E_b/N_0$ para M-FSK y M-QAM, sin codificación de
+		canal.}
+	\label{fig:pb_comparacion}
+\end{figure}
+
+Se observa que ambas modulaciones presentan
+comportamientos opuestos al aumentar $M$. Por ejemplo,
+para $E_b/N_0=\qty{6}{\dB}$, en M-QAM la probabilidad de
+error de bit aumenta de \num{2.4e-3} para $M=4$ a
+\num{2.9e-2} para $M=16$, mientras que en M-FSK disminuye
+de \num{2.3e-2} para $M=2$ a \num{2.4e-4} para $M=16$.
+
+En M-QAM, la constelación mantiene siempre dos
+dimensiones. Al agregar puntos manteniendo constante la
+energía media por bit, estos quedan más próximos entre sí
+y el ruido provoca errores con mayor facilidad; para
+mantener la misma probabilidad de error es necesario
+aumentar $E_b/N_0$. El mismo comportamiento presentan
+M-PAM, M-ASK y M-PSK, cuyas constelaciones tienen
+dimensión fija. A cambio, el ancho de banda ocupado no
+depende de $M$, por lo que cada símbolo transporta más
+bits sin requerir más espectro.
+
+En M-FSK ocurre lo contrario. Cada símbolo ocupa una
+dimensión propia, de modo que la distancia entre
+símbolos, $\sqrt{2E_s}=\sqrt{2\log_2(M)\,E_b}$, crece con
+$M$, y la probabilidad de error disminuye para una misma
+relación $E_b/N_0$. El costo es el ancho de banda: cada
+símbolo corresponde a una frecuencia distinta, por lo que
+el espectro ocupado crece proporcionalmente a $M$.
+
+La elección entre ambos tipos de modulación depende, por
+lo tanto, del recurso limitado en cada aplicación: las
+modulaciones eficientes en ancho de banda son adecuadas
+cuando el espectro disponible es escaso y se dispone de
+potencia suficiente, mientras que M-FSK resulta preferible
+cuando la potencia es limitada y el ancho de banda no
+constituye una restricción.
+
+\subsubsection{Probabilidad de error de símbolo con codificación de canal}
+\label{sec:pe-codificacion}
+
+Para analizar el efecto de la codificación de canal se
+seleccionó la modulación 16-QAM, utilizada en las
+secciones anteriores, y se compararon las curvas de
+probabilidad de error de símbolo sin codificación y con
+el código lineal de bloques $(15,11)$ cuyos parámetros se
+resumen en el cuadro~\ref{tab:parametros_codigo_canal}.
+
+Al habilitar la codificación de canal se mantiene
+constante la energía por bit de información, $E_b=1$,
+pero cada mensaje de $k=11$ bits se transmite mediante
+$n=15$ bits de canal. Por lo tanto, la energía por bit
+de canal resulta
+\begin{equation}
+	E_c = \frac{k}{n}\,E_b = \frac{11}{15}\,E_b,
+\end{equation}
+y la energía de cada símbolo modulado se reduce en la
+misma proporción. Dado que la probabilidad de error de
+símbolo se mide sobre los símbolos modulados, antes del
+decodificador de canal, su expresión teórica es la misma
+que en el caso sin codificación, evaluada en
+\begin{equation}
+	\frac{E_c}{N_0} = \frac{k}{n}\,\frac{E_b}{N_0}
+	\quad\Longrightarrow\quad
+	\left(\frac{E_c}{N_0}\right)_{\mathrm{dB}} =
+	\left(\frac{E_b}{N_0}\right)_{\mathrm{dB}} - \qty{1.35}{\dB}.
+\end{equation}
+
+En la figura~\ref{fig:pe_codificacion} se presentan las
+curvas de probabilidad de error de símbolo teóricas y
+simuladas para ambos casos, y en el
+cuadro~\ref{tab:pe_codificacion} se detallan los valores
+graficados.
+
+\begin{figure}[htpb]
+	\centering
+	\includegraphics[width=0.7\textwidth]{Pe_codificacion_QAM_16.png}
+	\caption{Probabilidad de error de símbolo teórica
+		(líneas) y simulada (marcadores) en función de
+		$E_b/N_0$ para 16-QAM, sin codificación y con el
+		código $(15,11)$.}
+	\label{fig:pe_codificacion}
+\end{figure}
+
+\begin{table}[htpb]
+	\centering
+	\small
+	\begin{tabular}{ccccc}
+		\toprule
+		& \multicolumn{2}{c}{Sin codificación}
+		& \multicolumn{2}{c}{Con código $(15,11)$} \\
+		\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+		$E_b/N_0$ [dB] & Teórica & Simulada & Teórica & Simulada \\
+		\midrule
+		0 & \num{4.792e-01} & \num{4.891e-01} & \num{5.548e-01} & \num{5.629e-01} \\
+		1 & \num{4.174e-01} & \num{4.262e-01} & \num{4.996e-01} & \num{5.072e-01} \\
+		2 & \num{3.522e-01} & \num{3.599e-01} & \num{4.393e-01} & \num{4.462e-01} \\
+		3 & \num{2.857e-01} & \num{2.921e-01} & \num{3.751e-01} & \num{3.810e-01} \\
+		4 & \num{2.207e-01} & \num{2.259e-01} & \num{3.087e-01} & \num{3.138e-01} \\
+		5 & \num{1.605e-01} & \num{1.644e-01} & \num{2.429e-01} & \num{2.472e-01} \\
+		6 & \num{1.084e-01} & \num{1.109e-01} & \num{1.807e-01} & \num{1.839e-01} \\
+		7 & \num{6.672e-02} & \num{6.836e-02} & \num{1.254e-01} & \num{1.276e-01} \\
+		8 & \num{3.665e-02} & \num{3.755e-02} & \num{7.988e-02} & \num{8.131e-02} \\
+		9 & \num{1.748e-02} & \num{1.792e-02} & \num{4.577e-02} & \num{4.665e-02} \\
+		10 & \num{7.004e-03} & \num{7.178e-03} & \num{2.301e-02} & \num{2.344e-02} \\
+		\bottomrule
+	\end{tabular}
+	\caption{Probabilidad de error de símbolo teórica y
+		simulada para 16-QAM, sin codificación y con el
+		código $(15,11)$.}
+	\label{tab:pe_codificacion}
+\end{table}
+
+Las curvas simuladas coinciden con las teóricas en ambos
+casos, con la misma desviación de aproximadamente
+\qty{2}{\percent} observada anteriormente para 16-QAM,
+debida a la no equiprobabilidad de los símbolos.
+
+La curva con codificación de canal resulta
+sistemáticamente superior a la curva sin codificación:
+corresponde a la misma curva desplazada \qty{1.35}{\dB}
+hacia la derecha. Por ejemplo, para
+$E_b/N_0=\qty{10}{\dB}$ la probabilidad de error de
+símbolo simulada aumenta de \num{7.18e-3} a
+\num{2.34e-2}. Este resultado es esperable, ya que la
+codificación de canal no actúa sobre los símbolos
+modulados sino sobre los bits demodulados: el único
+efecto que produce sobre los símbolos es la reducción de
+su energía para transmitir los bits de redundancia. El
+eventual beneficio de la codificación debe evaluarse,
+por lo tanto, sobre la probabilidad de error de bit a la
+salida del decodificador de canal.
+
+\subsubsection{Probabilidad de error de bit con codificación de canal}
+\label{sec:pb-codificacion}
+
+Para la misma modulación 16-QAM se compararon las curvas
+de probabilidad de error de bit sin codificación y con el
+código $(15,11)$. En el caso codificado, la probabilidad
+de error se mide sobre los bits de información a la
+salida del decodificador de canal, es decir, luego de
+aplicar la detección y corrección de errores.
+
+La curva teórica con codificación se obtuvo en dos
+pasos. En primer lugar, la probabilidad de error de los
+bits de canal, $p$, se calcula con la expresión de 16-QAM
+sin codificación evaluada en $E_c/N_0=(k/n)\,E_b/N_0$. En
+segundo lugar, suponiendo errores de bit de canal
+independientes, la probabilidad de error de los bits de
+información decodificados resulta
+\begin{equation}
+	P_b = \frac{1}{k}\sum_{w=1}^{n} A_w\, p^{w}(1-p)^{n-w},
+\end{equation}
+donde $A_w$ es la cantidad total de bits de información
+erróneos que quedan luego de decodificar todos los
+patrones de error de peso $w$. Los coeficientes $A_w$ se
+obtuvieron recorriendo los $2^{15}$ patrones de error
+posibles y aplicando a cada uno la misma tabla de
+síndromes utilizada por el decodificador.
+
+En la figura~\ref{fig:pb_codificacion} se presentan las
+curvas de probabilidad de error de bit teóricas y
+simuladas para ambos casos, y en el
+cuadro~\ref{tab:pb_codificacion} se detallan los valores
+graficados.
+
+\begin{figure}[htpb]
+	\centering
+	\includegraphics[width=0.7\textwidth]{Pb_codificacion_QAM_16.png}
+	\caption{Probabilidad de error de bit teórica (líneas)
+		y simulada (marcadores) en función de $E_b/N_0$ para
+		16-QAM, sin codificación y con el código $(15,11)$.}
+	\label{fig:pb_codificacion}
+\end{figure}
+
+\begin{table}[htpb]
+	\centering
+	\small
+	\begin{tabular}{ccccc}
+		\toprule
+		& \multicolumn{2}{c}{Sin codificación}
+		& \multicolumn{2}{c}{Con código $(15,11)$} \\
+		\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+		$E_b/N_0$ [dB] & Teórica & Simulada & Teórica & Simulada \\
+		\midrule
+		0 & \num{1.410e-01} & \num{1.444e-01} & \num{1.933e-01} & \num{1.992e-01} \\
+		1 & \num{1.190e-01} & \num{1.219e-01} & \num{1.667e-01} & \num{1.721e-01} \\
+		2 & \num{9.774e-02} & \num{1.001e-01} & \num{1.397e-01} & \num{1.442e-01} \\
+		3 & \num{7.745e-02} & \num{7.932e-02} & \num{1.125e-01} & \num{1.157e-01} \\
+		4 & \num{5.862e-02} & \num{6.006e-02} & \num{8.590e-02} & \num{8.785e-02} \\
+		5 & \num{4.189e-02} & \num{4.292e-02} & \num{6.116e-02} & \num{6.222e-02} \\
+		6 & \num{2.787e-02} & \num{2.854e-02} & \num{3.997e-02} & \num{4.035e-02} \\
+		7 & \num{1.697e-02} & \num{1.739e-02} & \num{2.364e-02} & \num{2.375e-02} \\
+		8 & \num{9.247e-03} & \num{9.474e-03} & \num{1.255e-02} & \num{1.255e-02} \\
+		9 & \num{4.390e-03} & \num{4.501e-03} & \num{5.982e-03} & \num{5.992e-03} \\
+		10 & \num{1.754e-03} & \num{1.798e-03} & \num{2.567e-03} & \num{2.580e-03} \\
+		\bottomrule
+	\end{tabular}
+	\caption{Probabilidad de error de bit teórica y
+		simulada para 16-QAM, sin codificación y con el
+		código $(15,11)$.}
+	\label{tab:pb_codificacion}
+\end{table}
+
+Las curvas simuladas coinciden con las teóricas en ambos
+casos, lo que valida tanto la implementación del
+decodificador como el modelo teórico utilizado.
+
+Se observa que, para el código empleado, la probabilidad
+de error de bit con codificación resulta superior a la
+obtenida sin codificación en todo el rango analizado. Por
+ejemplo, para $E_b/N_0=\qty{10}{\dB}$ aumenta de
+\num{1.80e-3} a \num{2.58e-3}. Este resultado se explica
+por la combinación de dos efectos.
+
+Por un lado, al transmitir los bits de redundancia con la
+misma energía por bit de información, la energía de cada
+bit de canal se reduce en \qty{1.35}{\dB}, y la
+probabilidad de error de bit antes de decodificar aumenta:
+para $E_b/N_0=\qty{10}{\dB}$ pasa de \num{1.75e-3} a
+\num{5.79e-3}.
+
+Por otro lado, la capacidad de corrección del código es
+muy limitada. Al tener $d_{\min}=2$, la matriz $H$ posee
+columnas repetidas: las columnas correspondientes a los
+bits de información 6, 7, 8 y 11 coinciden con columnas
+de la matriz identidad. Un error simple en uno de estos
+bits produce el mismo síndrome que un error en el bit de
+paridad correspondiente, y como la tabla de síndromes
+asocia ese síndrome al error en el bit de paridad, el
+decodificador modifica la paridad y el bit de información
+permanece erróneo. En consecuencia, 4 de los 11 bits de
+información no quedan protegidos frente a errores simples,
+y para valores altos de $E_b/N_0$ la probabilidad de error
+de bit decodificada tiende a $\frac{4}{11}\,p$. Esta
+reducción no alcanza a compensar el aumento de $p$
+producido por la menor energía por bit de canal.
+
+Un código con $d_{\min}\geq3$, como un código de Hamming
+$(15,11)$, permitiría corregir todos los errores simples,
+de modo que para valores altos de $E_b/N_0$ la
+probabilidad de error decodificada dependería de $p^2$ y
+la ganancia de codificación superaría la penalidad en
+energía.
+
+\subsubsection{Muestra de texto transmitido}
+\label{sec:muestra-texto}
+
+Para ilustrar el efecto de los errores sobre el mensaje
+recibido, se transmitieron cinco líneas del texto
+mediante 16-QAM con $E_b/N_0=\qty{6}{\dB}$, sin
+codificación y con el código $(15,11)$. Las líneas
+seleccionadas se codificaron con el código de Huffman
+obtenido a partir del texto completo, lo que resultó en
+\num{1056} bits de información.
+
+El texto transmitido fue:
+\begin{footnotesize}
+	\begin{verbatim}
+		Ham. To be, or not to be- that is the question:
+		Whether 'tis nobler in the mind to suffer
+		The slings and arrows of outrageous fortune
+		Or to take arms against a sea of troubles,
+		And by opposing end them. To die- to sleep-
+	\end{verbatim}
+\end{footnotesize}
+
+A la salida del sistema sin codificación de canal se
+registraron 26 bits de información erróneos, y se obtuvo
+el texto:
+\begin{footnotesize}
+	\begin{verbatim}
+		w am. To be,eiE
+		
+		to be- that is the question:
+		Whether 
+		,uiNjaffmShe mind to suflnr
+		The rlini s uemah ,yfyd   Ud  annoihyy A hne
+		Or to takelu  s Ialum mlihna oOe ,U  emohkGAnd
+		tuoH Foafeg  lo il ei vTo di k   t CE.   t
+	\end{verbatim}
+\end{footnotesize}
+
+A la salida del sistema con el código $(15,11)$ se
+registraron 40 bits de información erróneos, y se obtuvo
+el texto:
+\begin{footnotesize}
+	\begin{verbatim}
+		rIsy.  wraot or not to be- that is the questy   k 
+		f      mnthereOos Lobler in the  hhed to suffer
+		dge   I m h iaN Ph,yfyd  o s
+		annous
+		t  A hne
+		Or ? d,
+		tah  s Ial s   st a sea of troubles,
+		And yr 
+		FosinNo edn sTy. o ol ikp
+		l E.   t
+	\end{verbatim}
+\end{footnotesize}
+
+La proporción de bits erróneos en cada caso,
+\qty{2.5}{\percent} sin codificación y
+\qty{3.8}{\percent} con codificación, es consistente
+con las probabilidades de error de bit presentadas en
+el cuadro~\ref{tab:pb_codificacion} para
+$E_b/N_0=\qty{6}{\dB}$, y confirma que, para el código
+empleado, la codificación de canal empeora el desempeño
+del sistema.
+
+Se observa además que, aun con una proporción reducida
+de bits erróneos, una parte importante del texto resulta
+ilegible. Esto se debe a la propagación de errores
+propia de los códigos de longitud variable: un único bit
+erróneo puede transformar una palabra de código de
+Huffman en otra de distinta longitud, o en el prefijo de
+otra, de modo que el decodificador de fuente pierde la
+sincronización con los límites de las palabras de código
+y decodifica incorrectamente varios caracteres
+consecutivos, hasta que vuelve a sincronizarse. Este
+efecto también puede eliminar o insertar caracteres de
+fin de línea, alterando la estructura del texto. Con un
+código de longitud fija, como ASCII, cada bit erróneo
+afectaría a un único caracter.
 
 % vim: ts=4 sts=4 sw=4 et lbr
