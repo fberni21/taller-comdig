@@ -56,5 +56,45 @@ frecuentes al usar código de Gray. Aún así, corrige una buena proporción
 de ellos, por lo que es esperable una reducción en la tasa de error de
 bits de información por el agregado de esta redundancia.
 
+A partir del análisis de desempeño general del sistema, 
+se observó una buena concordancia entre las curvas teóricas y simuladas 
+de probabilidad de error de símbolo y de bit, lo que permite validar la 
+implementación de los módulos de modulación, canal y demodulación. 
+Las pequeñas diferencias observadas para 16-QAM se atribuyen principalmente 
+a la falta de equiprobabilidad de los símbolos transmitidos.
+
+Respecto al etiquetamiento, se concluye que Gray resulta ventajoso 
+frente al binario decimal en M-QAM, ya que los símbolos vecinos difieren en 
+un único bit, reduciendo la probabilidad de error de bit sin modificar la 
+geometría de la constelación. En cambio, en M-FSK ortogonal, al ser todos los 
+símbolos equidistantes, esta ventaja desaparece bajo la hipótesis de 
+equiprobabilidad.
+
+La comparación entre M-QAM y M-FSK permitió verificar el compromiso entre 
+la eficiencia espectral y energética. Mientras que en M-QAM el aumento de M 
+permite transmitir más bits por símbolo sin incrementar el ancho de banda para 
+una misma tasa de símbolos, aumenta la probabilidad de error. Por el contrario,
+ en M-FSK, el incremento de M permite reducir la probabilidad de error a costa 
+ de ocupar un mayor ancho de banda.
+
+En cuanto a la codificación de canal, se comprobó que la incorporación de 
+redundancia no garantiza necesariamente una mejora en el desempeño. 
+El código (15, 11) implementado, cuya distancia mínima es igual a 2, 
+presenta una capacidad de corrección insuficiente para compensar la 
+penalización energética de 1,35 dB. Esto se reflejó tanto en las curvas de 
+probabilidad de error como en la muestra de texto transmitida, donde se 
+registraron 26 bits erróneos sin codificación y 40 con codificación. Asimismo,
+ se evidenció la propagación de errores durante la decodificación de Huffman, 
+ afectando considerablemente la legibilidad del texto recuperado.
+
+Finalmente, se concluye que el diseño de un sistema de comunicaciones
+ digitales requiere establecer un compromiso entre la compresión de la 
+ información, la eficiencia energética, la eficiencia espectral y la 
+ confiabilidad de la transmisión. Por lo tanto, la elección de los esquemas 
+ de codificación y modulación debe realizarse de manera conjunta, 
+ considerando las características de la fuente, las condiciones del canal y 
+ las restricciones propias de cada aplicación, con el objetivo de optimizar 
+ el desempeño global del sistema.
+
 
 % vim: ts=4 sts=4 sw=4 et lbr
